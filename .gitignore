@@ -1,0 +1,9 @@
+/Analysis/.ipynb_checkpoints/
+/models/.ipynb_checkpoints/
+/Analysis/selected_results/
+/Analysis/selected_results_with_weights
+/Analysis/VIS/
+/Analysis/*.csv
+/Analysis/*.png
+*.png
+

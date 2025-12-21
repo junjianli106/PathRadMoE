@@ -1,0 +1,57 @@
+General:
+    comment: MoEMIL
+    seed: 2024
+    fp16: False
+    amp_level: O2
+    precision: 32 #
+    multi_gpu_mode: dp
+    gpus: [0]
+    epochs: &epoch 200 #
+    grad_acc: 2
+    frozen_bn: False
+    patience: 999
+    server: test #train #test
+    log_path: logs/
+
+Data:
+    dataset_name: Data
+    data_shuffle: False
+    data_high_dir: /mnt/HDD_16T/NPC/WSI_Feats/feats-m20-s448-conch_v1_5/pt_files/
+    data_low_dir: /mnt/HDD_16T/NPC/WSI_Feats/feats-m10-s448-conch_v1_5/pt_files//
+    label_dir: /mnt/HDD_16T/NPC/survival_data_with_labels_merged.csv
+    radiomics_dir: /mnt/HDD_16T/NPC/Radiomics_Feats/t1_normalized_features.csv
+    ct_image_dir: /mnt/HDD_16T/NPC/HNCH/CT3CH_single_slice/
+    label_name: os
+    fold: 1
+    nfold: 4
+
+    train_dataloader:
+        batch_size: 1 
+        num_workers: 0
+
+    test_dataloader:
+        batch_size: 1
+        num_workers: 0
+
+Model:
+    name: PathRadMoE
+    n_classes: 2  # 分类任务实际类别数（二分类）
+    n_classes_surv: 4  # 生存分析时间区间数
+    dim_in: 768
+    gate: True
+    survival: True
+    use_ct_image: True  
+    num_experts: 3  
+
+
+Optimizer:
+    opt: lookahead_radam
+    lr: 0.0002
+    opt_eps: null #
+    opt_betas: null
+    momentum: null #0.9
+    weight_decay: 0.00001
+
+Loss:
+    alpha_surv: 0.0 #How much to weigh uncensored patients
+
