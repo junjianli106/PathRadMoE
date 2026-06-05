@@ -39,7 +39,7 @@ The default fixed split values are:
 - `split=val`
 - `split=test`
 
-For external validation, set `--use_external_val`. The loader then uses rows with `dataset=test1`, corresponding to the First Affiliated Hospital of Jinan University / Guangzhou Huayi Hospital / Huayi cohort.
+For external validation, set `--use_external_val`. The loader then uses rows with `dataset=test1`, corresponding to the test dataset.
 
 ## RECIST Mapping
 
