@@ -2,7 +2,7 @@
 
 PathRadMoE is a multi-task learning framework for treatment response classification and survival analysis in nasopharyngeal carcinoma. The model combines whole-slide pathology features with radiology image inputs and radiomics features.
 
-In this repository, **radiology images are MRI T1/T2-derived inputs**. The public code uses `radiology_image` terminology consistently.
+In this repository, **radiology images are MRI T1-derived inputs**. The public code uses `radiology_image` terminology consistently.
 
 ## Key Features
 
@@ -20,7 +20,7 @@ Required inputs:
 
 - `label_dir`: CSV file containing patient labels, follow-up information, and a fixed split column.
 - `data_high_dir`: WSI patch-level feature tensors, loaded from `{data_high_dir}/{case_id}.pt`.
-- `radiomics_dir`: MRI-derived radiomics feature CSV for T1. The corresponding T2 file is inferred by replacing `t1` with `t2` in the file path.
+- `radiomics_dir`: MRI-derived radiomics feature CSV for T1.
 - `radiology_image_dir`: MRI-derived radiology image directory. The loader expects `{radiology_image_dir}/{patient_id}/T1_roi.png`.
 
 The label CSV should include:

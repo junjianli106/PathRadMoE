@@ -34,7 +34,6 @@ class Data(data.Dataset):
         print(self.slide_data['EfficacyEval'].value_counts(dropna=False))
 
         self.t1_data = pd.read_csv(self.radiomics_dir)
-        self.t2_data = pd.read_csv(self.radiomics_dir.replace('t1', 't2'))
         self.need_cols = [col for col in self.t1_data.columns if col != 'PatientID']
 
         self.transform = transforms.Compose([
@@ -90,7 +89,7 @@ class Data(data.Dataset):
 
         self.case_id2patient_id = {}
         for c_id, p_id in zip(self.slide_data['case_id'], self.slide_data['patient_id']):
-            self.case_id2patient_id[c_id] = p_id.replace('t2', '').replace('T2', '').replace('HQ_', "")
+            self.case_id2patient_id[c_id] = p_id.replace('HQ_', "")
 
         splits = [self.case_ids, self.survival_months, self.censorship, self.patient_id, self.label, self.cls_labels]
         self.split_data = pd.concat(splits, ignore_index=True, axis=1)
@@ -129,7 +128,6 @@ class Data(data.Dataset):
         p_id = self.case_id2patient_id[case_id]
         features = []
         t1_features = []
-        t2_features = []
         radiology_images = []
 
         full_path = Path(self.feature_high_path) / f'{case_id}.pt'
@@ -139,11 +137,6 @@ class Data(data.Dataset):
             self.t1_data.loc[self.t1_data['PatientID'] == p_id][self.need_cols].values.astype(np.float32)
         )
         t1_features.append(t1_feats)
-
-        t2_feats = torch.from_numpy(
-            self.t2_data.loc[self.t2_data['PatientID'] == p_id][self.need_cols].values.astype(np.float32)
-        )
-        t2_features.append(t2_feats)
 
         if self.radiology_image_dir is not None:
             t1_roi_path = Path(self.radiology_image_dir) / p_id / 'T1_roi.png'
@@ -161,11 +154,10 @@ class Data(data.Dataset):
 
         features = torch.cat(features, dim=0)
         t1_features = torch.cat(t1_features, dim=0)
-        t2_features = torch.cat(t2_features, dim=0)
         radiology_image = (
             torch.stack(radiology_images, dim=0).squeeze(0)
             if radiology_images
             else torch.zeros(3, 224, 224)
         )
 
-        return case_id, features, t1_features, t2_features, radiology_image, cls_label, label, event_time, censorship
+        return case_id, features, t1_features, radiology_image, cls_label, label, event_time, censorship

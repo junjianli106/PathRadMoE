@@ -217,11 +217,11 @@ class ModelInterface(pl.LightningModule):
 
     def training_step(self, batch, batch_idx):
         # ---> IMPORTANT: Updated batch format to include radiology_image
-        case_id, data, t1_features, t2_features, radiology_image, cls_label, surv_label, event_time, c = batch
+        case_id, data, t1_features, radiology_image, cls_label, surv_label, event_time, c = batch
 
         # ---> Forward pass
         # Your model's forward method must return a dictionary with both cls and surv outputs
-        results_dict = self.model(data=[data, t1_features, t2_features, radiology_image])
+        results_dict = self.model(data=[data, t1_features, radiology_image])
 
         # ---> Unpack results
         # Classification outputs
@@ -370,10 +370,10 @@ class ModelInterface(pl.LightningModule):
 
     def validation_step(self, batch, batch_idx):
         # ---> Unpack batch for both tasks (including radiology_image)
-        case_id, data, t1_features, t2_features, radiology_image, cls_label, surv_label, event_time, c = batch
+        case_id, data, t1_features, radiology_image, cls_label, surv_label, event_time, c = batch
 
         # ---> Forward pass
-        results_dict = self.model(data=[data, t1_features, t2_features, radiology_image])
+        results_dict = self.model(data=[data, t1_features, radiology_image])
 
         # ---> Unpack results
         logits, Y_prob_cls, Y_hat_cls = results_dict['logits'], results_dict['Y_prob_cls'], results_dict['Y_hat_cls']
@@ -559,8 +559,8 @@ class ModelInterface(pl.LightningModule):
 
     def test_step(self, batch, batch_idx):
         # This is very similar to validation_step, just storing outputs for the final test report.
-        case_id, data, t1_features, t2_features, radiology_image, cls_label, surv_label, event_time, c = batch
-        results_dict = self.model(data=[data, t1_features, t2_features, radiology_image])
+        case_id, data, t1_features, radiology_image, cls_label, surv_label, event_time, c = batch
+        results_dict = self.model(data=[data, t1_features, radiology_image])
 
         risk = -torch.sum(results_dict['S'], dim=1)
 
@@ -664,7 +664,7 @@ class ModelInterface(pl.LightningModule):
         # Collect all labels from training data
         all_labels = []
         for batch in train_loader:
-            _, _, _, _, _, cls_label, _, _, _ = batch
+            _, _, _, _, cls_label, _, _, _ = batch
             all_labels.extend(cls_label.cpu().numpy())
         
         all_labels = np.array(all_labels)

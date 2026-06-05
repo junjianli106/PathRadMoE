@@ -245,7 +245,7 @@ class PathRadMoE(nn.Module):
         print(f"[MoEMIL] Initialized with modality mode: {self.modality}")
 
     def forward(self, **kwargs):
-        h, t1_features, t2_features, radiology_image = kwargs['data']
+        h, t1_features, radiology_image = kwargs['data']
         h = h.clone().float().squeeze(0)
 
         # ---> 根据modality模式选择特征
