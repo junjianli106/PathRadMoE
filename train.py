@@ -1,6 +1,6 @@
 '''
-python train.py --stage='train' --config="Survival/BLCA/AMIL/AMIL.yaml" --gpus=0 --fold=0 --task='prog' --seed=0 --n_shot=1
-python train.py --stage='train' --config="Cls/BRCA/AMIL/AMIL.yaml" --gpus=0 --fold=0 --task='cls' --seed=0 --n_shot=1
+python train.py --stage='train' --config="Survival/BLCA/AMIL/AMIL.yaml" --gpus=0 --task='prog' --seed=0 --n_shot=1
+python train.py --stage='train' --config="Cls/BRCA/AMIL/AMIL.yaml" --gpus=0 --task='cls' --seed=0 --n_shot=1
 
 '''
 import os
@@ -41,7 +41,6 @@ def parse_arguments():
     parser.add_argument('--llm_model', default='Gemini_25_flash', type=str, help='Gemini_2_flash')
 
     # Data-related parameters
-    parser.add_argument('--fold', default=2, type=int, help='Cross-validation fold number')
     parser.add_argument('--is_few_shot', action='store_true', help='Enable few-shot learning')
     parser.add_argument('--n_shot', default=1, type=int, help='Number of samples per class (for few-shot learning)')
 
@@ -50,8 +49,8 @@ def parse_arguments():
     parser.add_argument('--grad_acc', default=4, type=int, help='Gradient accumulation steps')
     
     # Modality selection parameters
-    parser.add_argument('--modality', default='both', type=str, choices=['ct', 'wsi', 'both'],
-                        help='Modality to use: ct (CT image only), wsi (WSI pathology only), or both (multimodal)')
+    parser.add_argument('--modality', default='both', type=str, choices=['radiology', 'wsi', 'both'],
+                        help='Modality to use: radiology (MRI-derived radiology image only), wsi, or both')
     
     # Data augmentation parameters
     parser.add_argument('--use_val_augment', action='store_true', 
@@ -62,8 +61,9 @@ def parse_arguments():
                         help='Task mode: cls_only (classification only), surv_only (survival only), or multi (both tasks)')
     
     # External validation dataset parameters
-    parser.add_argument('--use_huayi_val', action='store_true',
-                        help='Use HuaYi external dataset (dataset=test1) as validation set')
+    parser.add_argument('--use_external_val', action='store_true',
+                        help='Use external validation set from the First Affiliated Hospital of Jinan University '
+                             '(Guangzhou Huayi Hospital, Huayi; dataset=test1)')
 
     return parser.parse_args()
 
@@ -181,7 +181,6 @@ if __name__ == '__main__':
     cfg.General.gpus = args.gpus
 
     # Set data parameters
-    cfg.Data.fold = args.fold
     cfg.Data.sampling_seed = args.seed
     cfg.Data.is_few_shot = args.is_few_shot
     cfg.Data.n_shot = args.n_shot
@@ -190,12 +189,12 @@ if __name__ == '__main__':
     # Set modality parameters
     cfg.Model.modality = args.modality
     cfg.Data.use_val_augment = args.use_val_augment
-    cfg.Data.use_huayi_val = args.use_huayi_val
+    cfg.Data.use_external_val = args.use_external_val
     cfg.Model.task_mode = args.task_mode
     print(f"Modality mode: {args.modality}")
     print(f"Task mode: {args.task_mode}")
     print(f"Validation augmentation: {args.use_val_augment}")
-    print(f"Use HuaYi validation: {args.use_huayi_val}")
+    print(f"Use external validation: {args.use_external_val}")
 
     start_ts = time.time()
     main(cfg)

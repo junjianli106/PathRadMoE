@@ -216,12 +216,12 @@ class ModelInterface(pl.LightningModule):
         print(Fore.CYAN + "═" * 80)
 
     def training_step(self, batch, batch_idx):
-        # ---> IMPORTANT: Updated batch format to include ct_image
-        case_id, data, t1_features, t2_features, ct_image, cls_label, surv_label, event_time, c = batch
+        # ---> IMPORTANT: Updated batch format to include radiology_image
+        case_id, data, t1_features, t2_features, radiology_image, cls_label, surv_label, event_time, c = batch
 
         # ---> Forward pass
         # Your model's forward method must return a dictionary with both cls and surv outputs
-        results_dict = self.model(data=[data, t1_features, t2_features, ct_image])
+        results_dict = self.model(data=[data, t1_features, t2_features, radiology_image])
 
         # ---> Unpack results
         # Classification outputs
@@ -369,11 +369,11 @@ class ModelInterface(pl.LightningModule):
         self.training_step_outputs = []  # Clear memory
 
     def validation_step(self, batch, batch_idx):
-        # ---> Unpack batch for both tasks (including ct_image)
-        case_id, data, t1_features, t2_features, ct_image, cls_label, surv_label, event_time, c = batch
+        # ---> Unpack batch for both tasks (including radiology_image)
+        case_id, data, t1_features, t2_features, radiology_image, cls_label, surv_label, event_time, c = batch
 
         # ---> Forward pass
-        results_dict = self.model(data=[data, t1_features, t2_features, ct_image])
+        results_dict = self.model(data=[data, t1_features, t2_features, radiology_image])
 
         # ---> Unpack results
         logits, Y_prob_cls, Y_hat_cls = results_dict['logits'], results_dict['Y_prob_cls'], results_dict['Y_hat_cls']
@@ -559,8 +559,8 @@ class ModelInterface(pl.LightningModule):
 
     def test_step(self, batch, batch_idx):
         # This is very similar to validation_step, just storing outputs for the final test report.
-        case_id, data, t1_features, t2_features, ct_image, cls_label, surv_label, event_time, c = batch
-        results_dict = self.model(data=[data, t1_features, t2_features, ct_image])
+        case_id, data, t1_features, t2_features, radiology_image, cls_label, surv_label, event_time, c = batch
+        results_dict = self.model(data=[data, t1_features, t2_features, radiology_image])
 
         risk = -torch.sum(results_dict['S'], dim=1)
 

@@ -104,7 +104,7 @@ class MMoELayer(nn.Module):
     """
     Multi-gate Mixture-of-Experts (MMoE) 层
     """
-    def __init__(self, dim_in, num_experts=4, num_tasks=2, expert_hidden_dim=256):
+    def __init__(self, dim_in, num_experts=3, num_tasks=2, expert_hidden_dim=256):
         super(MMoELayer, self).__init__()
         self.num_experts = num_experts
         self.num_tasks = num_tasks
@@ -144,7 +144,7 @@ class MMoELayer(nn.Module):
 # ----------------- ResNet50 特征提取器 -----------------
 class ResNet50FeatureExtractor(nn.Module):
     """
-    使用预训练的ResNet50提取CT图像特征
+    Extract features from MRI-derived radiology image inputs with ResNet50.
     """
     def __init__(self, pretrained=True):
         super(ResNet50FeatureExtractor, self).__init__()
@@ -171,15 +171,15 @@ class ResNet50FeatureExtractor(nn.Module):
 # ----------------- 最终的 MoEMIL 多任务模型 -----------------
 class PathRadMoE(nn.Module):
     """
-    结合病理特征和CT图像特征的MMoE多任务学习模型
-    支持三种模态模式：'ct' (仅CT), 'wsi' (仅病理), 'both' (多模态)
+    MMoE multi-task model combining pathology features and MRI-derived radiology image features.
+    Supported modality modes: 'radiology', 'wsi', and 'both'.
     """
-    def __init__(self, dim_in=768, n_classes_cls=2, n_classes_surv=4, gate=False, 
-                 num_experts=4, use_ct_image=True, ct_feature_dim=2048, modality='both'):
+    def __init__(self, dim_in=768, n_classes_cls=2, n_classes_surv=4, gate=False,
+                 num_experts=4, use_radiology_image=True, radiology_feature_dim=2048, modality='both'):
         super(PathRadMoE, self).__init__()
         self.num_experts = num_experts
-        self.use_ct_image = use_ct_image
-        self.modality = modality  # 'ct', 'wsi', 'both'
+        self.use_radiology_image = use_radiology_image
+        self.modality = modality  # 'radiology', 'wsi', 'both'
         dim_hidden = dim_in // 2
 
         # 1. ---> 病理特征提取 (Shared Backbone for Pathology)
@@ -194,19 +194,19 @@ class PathRadMoE(nn.Module):
             attention_net
         )
 
-        # 2. ---> CT图像特征提取 (ResNet50)
-        if self.use_ct_image and self.modality in ['ct', 'both']:
-            self.ct_feature_extractor = ResNet50FeatureExtractor(pretrained=True)
-            # CT特征降维
-            self.ct_projection = nn.Sequential(
-                nn.Linear(ct_feature_dim, dim_hidden),
+        # 2. ---> Radiology image feature extraction (ResNet50)
+        if self.use_radiology_image and self.modality in ['radiology', 'both']:
+            self.radiology_feature_extractor = ResNet50FeatureExtractor(pretrained=True)
+            # Radiology feature projection
+            self.radiology_projection = nn.Sequential(
+                nn.Linear(radiology_feature_dim, dim_hidden),
                 nn.ReLU(),
                 nn.Dropout(0.3)
             )
         
         # 确定输入MMoE的特征维度
         if self.modality == 'both':
-            fusion_dim = dim_hidden * 2  # 拼接病理和CT特征
+            fusion_dim = dim_hidden * 2
         else:
             fusion_dim = dim_hidden  # 单模态
 
@@ -245,7 +245,7 @@ class PathRadMoE(nn.Module):
         print(f"[MoEMIL] Initialized with modality mode: {self.modality}")
 
     def forward(self, **kwargs):
-        h, t1_features, t2_features, ct_image = kwargs['data']
+        h, t1_features, t2_features, radiology_image = kwargs['data']
         h = h.clone().float().squeeze(0)
 
         # ---> 根据modality模式选择特征
@@ -256,34 +256,34 @@ class PathRadMoE(nn.Module):
             pathology_repr = torch.mm(A, h)  # Shape: [1, dim_hidden]
             combined_features = pathology_repr
             
-        elif self.modality == 'ct':
-            # 仅使用CT图像特征
-            if ct_image is not None:
-                if ct_image.dim() == 3:
-                    ct_image = ct_image.unsqueeze(0)  # [1, 3, 224, 224]
-                ct_features = self.ct_feature_extractor(ct_image)  # [1, 2048]
-                ct_features = self.ct_projection(ct_features)  # [1, dim_hidden]
-                combined_features = ct_features
+        elif self.modality == 'radiology':
+            # Use radiology image features only.
+            if radiology_image is not None:
+                if radiology_image.dim() == 3:
+                    radiology_image = radiology_image.unsqueeze(0)  # [1, 3, 224, 224]
+                radiology_features = self.radiology_feature_extractor(radiology_image)  # [1, 2048]
+                radiology_features = self.radiology_projection(radiology_features)  # [1, dim_hidden]
+                combined_features = radiology_features
             else:
-                # 如果CT图像不可用，回退到零张量
+                # Fall back to zeros if radiology images are unavailable.
                 dim_hidden = self.attention_net[0].out_features // 2
                 combined_features = torch.zeros(1, dim_hidden).to(h.device)
                 
         else:  # self.modality == 'both'
-            # 多模态：融合病理特征和CT特征
+            # Multimodal fusion: pathology and radiology image features.
             # 1. 提取病理WSI特征
             A, h = self.attention_net(h)
             A = F.softmax(torch.transpose(A, 1, 0), dim=1)
             pathology_repr = torch.mm(A, h)  # Shape: [1, dim_hidden]
 
-            # 2. 提取CT图像特征
-            if self.use_ct_image and ct_image is not None:
-                if ct_image.dim() == 3:
-                    ct_image = ct_image.unsqueeze(0)  # [1, 3, 224, 224]
-                ct_features = self.ct_feature_extractor(ct_image)  # [1, 2048]
-                ct_features = self.ct_projection(ct_features)  # [1, dim_hidden]
-                # 融合病理特征和CT特征
-                combined_features = torch.cat([pathology_repr, ct_features], dim=1)  # [1, dim_hidden*2]
+            # 2. Extract radiology image features.
+            if self.use_radiology_image and radiology_image is not None:
+                if radiology_image.dim() == 3:
+                    radiology_image = radiology_image.unsqueeze(0)  # [1, 3, 224, 224]
+                radiology_features = self.radiology_feature_extractor(radiology_image)  # [1, 2048]
+                radiology_features = self.radiology_projection(radiology_features)  # [1, dim_hidden]
+                # Fuse pathology and radiology image features.
+                combined_features = torch.cat([pathology_repr, radiology_features], dim=1)  # [1, dim_hidden*2]
             else:
                 combined_features = pathology_repr
 
