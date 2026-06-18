@@ -20,7 +20,7 @@ Data:
     data_low_dir: /mnt/HDD_16T/NPC/WSI_Feats/feats-m10-s448-conch_v1_5/pt_files//
     label_dir: /mnt/HDD_16T/NPC/survival_data_with_labels_merged.csv
     radiomics_dir: /mnt/HDD_16T/NPC/Radiomics_Feats/t1_normalized_features.csv
-    radiology_image_dir: /mnt/HDD_16T/NPC/HNCH/MRI_T1_single_slice/
+    mri_image_dir: /mnt/HDD_16T/NPC/HNCH/MRI_single_slice/
     split_column: split
     train_split_value: train
     val_split_value: val
@@ -43,7 +43,7 @@ Model:
     dim_in: 768
     gate: True
     survival: True
-    use_radiology_image: True
+    use_mri_image: True
     num_experts: 3  
 
 

@@ -17,7 +17,7 @@ class Data(data.Dataset):
 
         self.feature_high_path = self.dataset_cfg.data_high_dir
         self.radiomics_dir = self.dataset_cfg.radiomics_dir
-        self.radiology_image_dir = getattr(self.dataset_cfg, 'radiology_image_dir', None)
+        self.mri_image_dir = getattr(self.dataset_cfg, 'mri_image_dir', None)
         self.csv_dir = self.dataset_cfg.label_dir
 
         self.split_column = getattr(self.dataset_cfg, 'split_column', 'split')
@@ -42,7 +42,7 @@ class Data(data.Dataset):
             transforms.Normalize(mean=[0.485, 0.456, 0.406], std=[0.229, 0.224, 0.225]),
         ])
 
-        recist_to_binary = {'CR': 0, 'PR': 0, 'SD': 1, 'PD': 1}
+        recist_to_binary = {'CR': 0, 'PR': 0, 'SD': 1}
         self.slide_data['EfficacyEval'] = self.slide_data['EfficacyEval'].map(recist_to_binary)
         if self.slide_data['EfficacyEval'].isna().any():
             unknown = self.slide_data.loc[self.slide_data['EfficacyEval'].isna(), 'case_id'].tolist()
@@ -128,7 +128,7 @@ class Data(data.Dataset):
         p_id = self.case_id2patient_id[case_id]
         features = []
         t1_features = []
-        radiology_images = []
+        mri_images = []
 
         full_path = Path(self.feature_high_path) / f'{case_id}.pt'
         features.append(torch.load(full_path).float())
@@ -138,26 +138,26 @@ class Data(data.Dataset):
         )
         t1_features.append(t1_feats)
 
-        if self.radiology_image_dir is not None:
-            t1_roi_path = Path(self.radiology_image_dir) / p_id / 'T1_roi.png'
-            if t1_roi_path.exists():
+        if self.mri_image_dir is not None:
+            mri_roi_path = Path(self.mri_image_dir) / p_id / 'mri_roi.png'
+            if mri_roi_path.exists():
                 try:
-                    img = Image.open(t1_roi_path).convert('RGB')
-                    radiology_images.append(self.transform(img))
+                    img = Image.open(mri_roi_path).convert('RGB')
+                    mri_images.append(self.transform(img))
                 except Exception as e:
-                    print(f"Error loading image {t1_roi_path}: {e}")
-                    radiology_images.append(torch.zeros(3, 224, 224))
+                    print(f"Error loading image {mri_roi_path}: {e}")
+                    mri_images.append(torch.zeros(3, 224, 224))
             else:
-                radiology_images.append(torch.zeros(3, 224, 224))
+                mri_images.append(torch.zeros(3, 224, 224))
         else:
-            radiology_images.append(torch.zeros(3, 224, 224))
+            mri_images.append(torch.zeros(3, 224, 224))
 
         features = torch.cat(features, dim=0)
         t1_features = torch.cat(t1_features, dim=0)
-        radiology_image = (
-            torch.stack(radiology_images, dim=0).squeeze(0)
-            if radiology_images
+        mri_image = (
+            torch.stack(mri_images, dim=0).squeeze(0)
+            if mri_images
             else torch.zeros(3, 224, 224)
         )
 
-        return case_id, features, t1_features, radiology_image, cls_label, label, event_time, censorship
+        return case_id, features, t1_features, mri_image, cls_label, label, event_time, censorship

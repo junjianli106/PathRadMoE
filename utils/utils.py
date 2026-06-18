@@ -243,11 +243,11 @@ def cox_log_rank(hazards, labels, survtime_all):
     survtime_all = survtime_all.reshape(-1)
     idx = hazards_dichotomize == 0
     labels = labels
-    T1 = survtime_all[idx]
-    T2 = survtime_all[~idx]
+    time_group_a = survtime_all[idx]
+    time_group_b = survtime_all[~idx]
     E1 = labels[idx]
     E2 = labels[~idx]
-    results = logrank_test(T1, T2, event_observed_A=E1, event_observed_B=E2)
+    results = logrank_test(time_group_a, time_group_b, event_observed_A=E1, event_observed_B=E2)
     pvalue_pred = results.p_value
     return (pvalue_pred)
 

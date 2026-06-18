@@ -1,12 +1,10 @@
 # PathRadMoE: Pathology-Radiology Mixture of Experts Network
 
-PathRadMoE is a multi-task learning framework for treatment response classification and survival analysis in nasopharyngeal carcinoma. The model combines whole-slide pathology features with radiology image inputs and radiomics features.
-
-In this repository, **radiology images are MRI T1-derived inputs**. The public code uses `radiology_image` terminology consistently.
+PathRadMoE is a multi-task learning framework for treatment response classification and survival analysis in nasopharyngeal carcinoma. The model combines whole-slide pathology features with MRI image inputs and radiomics features.
 
 ## Key Features
 
-- Multimodal fusion of WSI pathology features and MRI-derived radiology inputs.
+- Multimodal fusion of WSI pathology features and MRI-derived image inputs.
 - Multi-task prediction for RECIST response classification and survival analysis.
 - Mixture-of-experts architecture with task-specific gates.
 - Fixed train/validation/test split matching the manuscript results.
@@ -20,8 +18,8 @@ Required inputs:
 
 - `label_dir`: CSV file containing patient labels, follow-up information, and a fixed split column.
 - `data_high_dir`: WSI patch-level feature tensors, loaded from `{data_high_dir}/{case_id}.pt`.
-- `radiomics_dir`: MRI-derived radiomics feature CSV for T1.
-- `radiology_image_dir`: MRI-derived radiology image directory. The loader expects `{radiology_image_dir}/{patient_id}/T1_roi.png`.
+- `radiomics_dir`: MRI-derived radiomics feature CSV.
+- `mri_image_dir`: MRI image directory. The loader expects `{mri_image_dir}/{patient_id}/mri_roi.png`.
 
 The label CSV should include:
 
@@ -46,7 +44,7 @@ For external validation, set `--use_external_val`. The loader then uses rows wit
 The binary RECIST response endpoint is implemented as:
 
 - Good responders: `CR`, `PR` -> `0`
-- Poor responders: `SD`, `PD` -> `1`
+- Poor responders: `SD` -> `1`
 
 The data loader prints the original RECIST category counts before mapping so the cohort composition can be reported directly.
 
@@ -123,13 +121,13 @@ python train.py \
 ### Modality Selection
 
 ```bash
-# MRI-derived radiology image only
+# MRI image only
 python train.py --modality='radiology' [other arguments]
 
 # WSI pathology only
 python train.py --modality='wsi' [other arguments]
 
-# MRI-derived radiology image + WSI pathology
+# MRI image + WSI pathology
 python train.py --modality='both' [other arguments]
 ```
 
@@ -169,7 +167,7 @@ PathRadMoE(
     n_classes_surv=4,
     gate=True,
     num_experts=3,
-    use_radiology_image=True,
+    use_mri_image=True,
     radiology_feature_dim=2048,
     modality='both',
 )
@@ -178,7 +176,7 @@ PathRadMoE(
 Main components:
 
 - Attention pooling for WSI patch-level features.
-- ResNet50 feature extraction for MRI-derived radiology image inputs.
+- ResNet50 feature extraction for MRI image inputs.
 - Fusion layer for pathology and radiology features.
 - Multi-gate mixture-of-experts layer for shared and task-specific learning.
 - Classification and survival prediction heads.
